@@ -47,6 +47,19 @@ static void note(const char *s) {
  HANDLE h=CreateFileA("RE1HD.UISpeedTweaks.log",FILE_APPEND_DATA,FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
  if(h!=INVALID_HANDLE_VALUE){DWORD written;WriteFile(h,s,(DWORD)strlen(s),&written,NULL);CloseHandle(h);}
 }
+#ifdef FADE_LOG
+/* Debug build only (build.py --debug): one line per screen fade. */
+static void __attribute__((cdecl,force_align_arg_pointer)) fade_log(uint32_t caller, float original, float result) {
+ const char *group=caller-TITLE_FADES_LO<TITLE_FADES_HI-TITLE_FADES_LO || caller-MENU_FADES_LO<MENU_FADES_HI-MENU_FADES_LO ? "menu"
+  : caller-DOOR_FADES_LO<DOOR_FADES_HI-DOOR_FADES_LO ? "door" : caller-EVENT_FADES_LO<EVENT_FADES_HI-EVENT_FADES_LO ? "event" : "other";
+ char line[96];
+ snprintf(line,sizeof(line),"Fade %s caller=%08lx frames %.6g -> %.6g\r\n",group,(unsigned long)caller,(double)original,(double)result);
+ note(line);
+}
+#define FADE_LOGGER ((uint32_t)(ULONG_PTR)fade_log)
+#else
+#define FADE_LOGGER 0u
+#endif
 static float read_float(const wchar_t *ini, const wchar_t *section, const wchar_t *key, const wchar_t *fallback_text,
                         double low, double high, float fallback) {
  wchar_t value[128];int valid;
@@ -129,7 +142,7 @@ static int prepare(BYTE after[PATCH_COUNT][10], BYTE *stubs) {
   case NOTICE: set_float(after[i],p,notice);break;
   case FADE: {
    BYTE *stub=stubs+STUB_SIZE*stub_count++;
-   write_fade_stub(stub,(uint32_t)(ULONG_PTR)stub,p->at,p->before,(uint32_t)(ULONG_PTR)&fade_speed,(uint32_t)(ULONG_PTR)&event_fade_speed,after[i]);
+   write_fade_stub(stub,(uint32_t)(ULONG_PTR)stub,p->at,p->before,(uint32_t)(ULONG_PTR)&fade_speed,(uint32_t)(ULONG_PTR)&event_fade_speed,FADE_LOGGER,after[i]);
    break;}
   case TYPEWRITER_CALL: if(skip_typewriter_intro)set_call(after[i],p,(void *)&typewriter_message);break;
   case TYPEWRITER_TEXT: if(skip_typewriter_intro)set_call(after[i],p,(void *)&typewriter_text);break;

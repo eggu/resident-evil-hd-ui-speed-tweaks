@@ -42,7 +42,7 @@ SkipTypewriterMessage=1
 
 - `WaitSeconds`: shortest time the "Loading..." and "Saving..." messages stay on screen. Range `0`–`30` seconds, default `0.3`; `2` is the original. Saving and loading still have to finish before the game continues.
 - `FadeSpeed`: speed multiplier for screen fades in menus and the title screen. Range `0.1`–`20`, default `2`. `1` keeps the original speed, `2` halves the duration and `3` uses one third. Instant transitions stay instant.
-- `EventFadeSpeed`: speed multiplier for screen fades in room events, such as the fade before an enemy appears. Range `0.1`–`8`, default `1` (original speed). Faster event fades were reported to stop some enemies from appearing.
+- `EventFadeSpeed`: speed multiplier for screen fades in room events, such as the fade before an enemy appears, and in door transitions. Range `0.1`–`8`, default `1` (original speed). Faster event fades were reported to stop some enemies from appearing.
 - `NoticeSeconds` (`[Notices]` section): how long "Load successful." and "Save successful." stay on screen. Range `0`–`30` seconds, default `0.3`; `2` is the original. Error messages are unchanged.
 - `AutoConfirm` (`[Notices]` section): `1` (default) confirms the notice about the data-access icon shown at startup, as if you pressed the action button. Error messages (for example not enough free space) still wait for you. `0` restores the original behavior.
 - `AutoConfirmSeconds` (`[Notices]` section): how long that notice stays on screen before it is confirmed. Range `0`–`3` seconds, default `0.2`.
@@ -54,7 +54,7 @@ Numbers outside a range are set to the nearest limit (for example, `EventFadeSpe
 
 ## Scope and removal
 
-`FadeSpeed` applies to menus and the title screen, and `EventFadeSpeed` to room events. Other fades, such as cutscenes and the death scene, keep the original speed. Door animations and other animations are not changed. Storage and other work can still take longer than the configured UI delay.
+`FadeSpeed` applies to menus and the title screen, and `EventFadeSpeed` to room events and door transitions. Other fades, such as cutscenes and the death scene, keep the original speed. The door-opening animation itself and other animations are not changed. Storage and other work can still take longer than the configured UI delay.
 
 To restore the original behavior, exit the game, remove `scripts/RE1HD.UISpeedTweaks.asi`, and restart. The INI and log may also be removed. The mod does not modify the game executable or save files.
 
