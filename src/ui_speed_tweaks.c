@@ -10,7 +10,7 @@
 #define FRAMES_PER_SECOND 30.0f
 #define STUB_PAGE 4096
 _Static_assert(PATCH_COUNT*STUB_SIZE<=STUB_PAGE,"Stub page too small");
-static float wait_seconds=0.3f, notice_seconds=0.3f, fade_speed=2.0f;
+static float wait_seconds=0.3f, notice_seconds=0.3f, fade_speed=2.0f, event_fade_speed=1.0f;
 static int skip_typewriter_intro=1, auto_confirm=1, skip_intro=1, skip_press_start=1;
 static float auto_confirm_seconds=0.2f;
 typedef const char *(__attribute__((thiscall)) *lookup_text)(void *,DWORD);
@@ -52,7 +52,9 @@ static float read_float(const wchar_t *ini, const wchar_t *section, const wchar_
  wchar_t value[128];int valid;
  GetPrivateProfileStringW(section,key,fallback_text,value,128,ini);
  float result=parse_setting(value,low,high,fallback,&valid);
- if(!valid){char line[96];snprintf(line,sizeof(line),"Invalid %ls; using %ls.\r\n",key,fallback_text);note(line);}
+ char line[96];
+ if(!valid){snprintf(line,sizeof(line),"Invalid %ls; using %ls.\r\n",key,fallback_text);note(line);}
+ if(valid<0){snprintf(line,sizeof(line),"%ls out of range; using %.6g.\r\n",key,(double)result);note(line);}
  return result;
 }
 static int read_flag(const wchar_t *ini, const wchar_t *section, const wchar_t *key) {
@@ -70,6 +72,7 @@ static void read_settings(HMODULE module) {
  wcscpy(dot,L".ini");
  wait_seconds=read_float(ini,L"Timing",L"WaitSeconds",L"0.3",0,30,0.3f);
  fade_speed=read_float(ini,L"Timing",L"FadeSpeed",L"2.0",0.1,20,2);
+ event_fade_speed=read_float(ini,L"Timing",L"EventFadeSpeed",L"1.0",0.1,8,1);
  notice_seconds=read_float(ini,L"Notices",L"NoticeSeconds",L"0.3",0,30,0.3f);
  GetPrivateProfileStringW(L"Notices",L"AutoConfirm",L"1",value,128,ini);
  auto_confirm=wcscmp(value,L"0")!=0;
@@ -126,7 +129,7 @@ static int prepare(BYTE after[PATCH_COUNT][10], BYTE *stubs) {
   case NOTICE: set_float(after[i],p,notice);break;
   case FADE: {
    BYTE *stub=stubs+STUB_SIZE*stub_count++;
-   write_fade_stub(stub,(uint32_t)(ULONG_PTR)stub,p->at,p->before,(uint32_t)(ULONG_PTR)&fade_speed,after[i]);
+   write_fade_stub(stub,(uint32_t)(ULONG_PTR)stub,p->at,p->before,(uint32_t)(ULONG_PTR)&fade_speed,(uint32_t)(ULONG_PTR)&event_fade_speed,after[i]);
    break;}
   case TYPEWRITER_CALL: if(skip_typewriter_intro)set_call(after[i],p,(void *)&typewriter_message);break;
   case TYPEWRITER_TEXT: if(skip_typewriter_intro)set_call(after[i],p,(void *)&typewriter_text);break;
@@ -161,8 +164,8 @@ static DWORD WINAPI apply(void *module) {
  FlushInstructionCache(GetCurrentProcess(),stubs,STUB_PAGE);
  if(!write_patches(after)){VirtualFree(stubs,0,MEM_RELEASE);note("Protection failed; no patches applied.\r\n");return 0;}
  char message[400];
- snprintf(message,sizeof(message),"Applied %u guarded patches (%d stubs); WaitSeconds=%.6g NoticeSeconds=%.6g FadeSpeed=%.6g SkipTypewriterMessage=%d AutoConfirm=%d AutoConfirmSeconds=%.6g SkipIntro=%d SkipPressStart=%d; storage checks preserved.\r\n",
-  (unsigned)PATCH_COUNT,stub_count,(double)wait_seconds,(double)notice_seconds,(double)fade_speed,skip_typewriter_intro,auto_confirm,(double)auto_confirm_seconds,skip_intro,skip_press_start);
+ snprintf(message,sizeof(message),"Applied %u guarded patches (%d stubs); WaitSeconds=%.6g NoticeSeconds=%.6g FadeSpeed=%.6g EventFadeSpeed=%.6g SkipTypewriterMessage=%d AutoConfirm=%d AutoConfirmSeconds=%.6g SkipIntro=%d SkipPressStart=%d; storage checks preserved.\r\n",
+  (unsigned)PATCH_COUNT,stub_count,(double)wait_seconds,(double)notice_seconds,(double)fade_speed,(double)event_fade_speed,skip_typewriter_intro,auto_confirm,(double)auto_confirm_seconds,skip_intro,skip_press_start);
  note(message);
  return 0;
 }

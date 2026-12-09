@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from patches import header
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 NAME = 'RE1HD.UISpeedTweaks'
 
 
